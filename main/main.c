@@ -16,6 +16,7 @@
 #include "esp_netif.h"
 #include "esp_sntp.h"
 #include "esp_timer.h"
+#include "rom/ets_sys.h"
 #include "lwip/netdb.h"
 #include "lwip/sockets.h"
 #include "mqtt_client.h"
@@ -1971,12 +1972,27 @@ static bool send_telemetry(void) {
 }
 
 void app_main(void) {
+    // ⚠️ CRITICAL: Initialize SD card CS pin IMMEDIATELY to prevent SPI bus conflict during boot
+    // This MUST be the FIRST thing we do to avoid "invalid header: 0xffffffff" boot loop errors
+    #define SD_CARD_CS_PIN GPIO_NUM_15
+    // Configure CS pin as output with minimal configuration to avoid GPIO errors
+    esp_err_t gpio_ret = gpio_set_direction(SD_CARD_CS_PIN, GPIO_MODE_OUTPUT);
+    if (gpio_ret == ESP_OK) {
+        gpio_pullup_en(SD_CARD_CS_PIN);
+        gpio_pulldown_dis(SD_CARD_CS_PIN);
+    }
+    gpio_set_level(SD_CARD_CS_PIN, 1);  // CS HIGH = SD card deselected immediately
+    
+    // Add small delay to ensure CS pin is stable
+    ets_delay_us(1000);  // 1ms delay to stabilize CS pin
+    
     ESP_LOGI(TAG, "╔══════════════════════════════════════════════════════════╗");
     ESP_LOGI(TAG, "║  🚀 MODBUS IoT GATEWAY v1.1.0 - SYSTEM STARTUP 🚀        ║");
     ESP_LOGI(TAG, "╠══════════════════════════════════════════════════════════╣");
     ESP_LOGI(TAG, "║    FluxGen Technologies | Industrial IoT Solutions       ║");
     ESP_LOGI(TAG, "╚══════════════════════════════════════════════════════════╝");
     ESP_LOGI(TAG, "[START] Starting Unified Modbus IoT Operation System");
+    ESP_LOGI(TAG, "[BOOT] SD card CS pin (GPIO 15) secured HIGH to prevent SPI conflicts");
 
     // Initialize system uptime tracking
     system_uptime_start = esp_timer_get_time() / 1000000;
@@ -1991,23 +2007,6 @@ void app_main(void) {
         ret = nvs_flash_init();
     }
     ESP_ERROR_CHECK(ret);
-
-    // ⚠️ CRITICAL: Initialize SD card CS pin IMMEDIATELY to prevent SPI bus conflict during boot
-    // This MUST happen before any other SPI initialization to avoid "invalid header: 0xffffffff" boot errors
-    ESP_LOGI(TAG, "╔══════════════════════════════════════════════════════════╗");
-    ESP_LOGI(TAG, "║      🔧 SD CARD CS PIN EARLY INITIALIZATION 🔧           ║");
-    ESP_LOGI(TAG, "╚══════════════════════════════════════════════════════════╝");
-    #define SD_CARD_CS_PIN GPIO_NUM_5
-    gpio_config_t io_conf = {
-        .pin_bit_mask = (1ULL << SD_CARD_CS_PIN),
-        .mode = GPIO_MODE_OUTPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE
-    };
-    gpio_config(&io_conf);
-    gpio_set_level(SD_CARD_CS_PIN, 1);  // CS HIGH = SD card deselected
-    ESP_LOGI(TAG, "[SD] CS pin (GPIO %d) initialized HIGH to prevent SPI bus conflict", SD_CARD_CS_PIN);
 
     // Initialize web configuration system
     ESP_LOGI(TAG, "╔══════════════════════════════════════════════════════════╗");

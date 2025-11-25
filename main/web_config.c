@@ -2268,81 +2268,7 @@ static esp_err_t config_page_handler(httpd_req_t *req)
         g_system_config.rtc_config.i2c_num == 1 ? "selected" : "");
     httpd_resp_sendstr_chunk(req, chunk);
 
-    // Telegram Bot Configuration Section
-    snprintf(chunk, sizeof(chunk),
-        "<div class='sensor-card' style='padding:25px;margin-top:30px'>"
-        "<form id='telegram_config_form' onsubmit='return saveTelegramConfig()'>"
-        "<h2 class='section-title'><i>🤖</i>Telegram Bot Configuration</h2>"
-        "<div style='background:#e3f2fd;border:1px solid #90caf9;padding:15px;margin:15px 0;border-radius:6px'>"
-        "<p style='margin:0;color:#1565c0'><strong>ℹ️ Remote Monitoring & Control:</strong> Control your ESP32 gateway via Telegram messenger. Get alerts, check status, and send commands remotely!</p>"
-        "</div>"
-        "<div class='sensor-card' style='padding:25px'>"
-        "<h3 style='text-align:center;margin-top:0;margin-bottom:20px;color:#007bff;font-size:20px'>Bot Settings</h3>"
-        "<p style='color:#666;margin-bottom:25px;text-align:center;font-size:14px'>Configure Telegram integration for remote access</p>"
-        "<div style='display:flex;align-items:center;justify-content:center;padding:15px;background:#f0f8ff;border-radius:8px;margin-bottom:15px'>"
-        "<label for='telegram_enabled' style='display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;cursor:pointer;margin:0'>"
-        "<input type='checkbox' id='telegram_enabled' name='telegram_enabled' value='1' %s onchange='toggleTelegramOptions()' style='margin-right:10px;width:18px;height:18px;cursor:pointer'>"
-        "Enable Telegram Bot</label>"
-        "</div>"
-        "<div id='telegram_options' style='display:%s;margin-top:15px'>"
-        "<div style='display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:start;margin-bottom:20px'>"
-        "<label style='font-weight:600;padding-top:10px'>Bot Token:</label>"
-        "<div>"
-        "<input type='text' id='telegram_bot_token' name='telegram_bot_token' value='%s' placeholder='123456:ABC-DEF...' style='width:100%%;padding:10px;border:1px solid #e0e0e0;border-radius:6px;font-size:15px'>"
-        "<small style='color:#888;display:block;margin-top:5px;font-size:13px'>Get from @BotFather on Telegram</small>"
-        "</div>"
-        "<label style='font-weight:600;padding-top:10px'>Chat ID:</label>"
-        "<div>"
-        "<input type='text' id='telegram_chat_id' name='telegram_chat_id' value='%s' placeholder='123456789' style='width:100%%;padding:10px;border:1px solid #e0e0e0;border-radius:6px;font-size:15px'>"
-        "<small style='color:#888;display:block;margin-top:5px;font-size:13px'>Your Telegram user ID or group chat ID</small>"
-        "</div>"
-        "<label style='font-weight:600;padding-top:10px'>Poll Interval:</label>"
-        "<div>"
-        "<input type='number' id='telegram_poll_interval' name='telegram_poll_interval' value='%d' min='5' max='60' style='width:100%%;padding:10px;border:1px solid #e0e0e0;border-radius:6px;font-size:15px'>"
-        "<small style='color:#888;display:block;margin-top:5px;font-size:13px'>How often to check for commands (5-60 seconds)</small>"
-        "</div>"
-        "</div>"
-        "<div style='display:flex;align-items:center;justify-content:center;padding:15px;background:#e8f4f8;border-radius:8px;margin-top:10px'>"
-        "<label for='telegram_alerts' style='display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;margin:0'>"
-        "<input type='checkbox' id='telegram_alerts' name='telegram_alerts' value='1' %s style='margin-right:10px;width:18px;height:18px;cursor:pointer'>"
-        "Send Automatic Alerts</label>"
-        "</div>"
-        "<div style='display:flex;align-items:center;justify-content:center;padding:15px;background:#e8f4f8;border-radius:8px;margin-top:10px'>"
-        "<label for='telegram_startup' style='display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;margin:0'>"
-        "<input type='checkbox' id='telegram_startup' name='telegram_startup' value='1' %s style='margin-right:10px;width:18px;height:18px;cursor:pointer'>"
-        "Send Startup Notification</label>"
-        "</div>"
-        "</div>"
-        "<div style='background:#fff3cd;border:1px solid #ffc107;padding:15px;margin:15px 0;border-radius:6px'>"
-        "<p style='margin:0;color:#856404;font-size:14px'><strong>📱 Setup Instructions:</strong></p>"
-        "<ol style='margin:10px 0 0 20px;color:#856404;font-size:13px'>"
-        "<li>Open Telegram and search for <code>@BotFather</code></li>"
-        "<li>Send <code>/newbot</code> and follow instructions to create your bot</li>"
-        "<li>Copy the Bot Token and paste above</li>"
-        "<li>Search for <code>@userinfobot</code> on Telegram and send <code>/start</code></li>"
-        "<li>Copy your Chat ID and paste above</li>"
-        "<li>Click Save and your bot will start!</li>"
-        "</ol>"
-        "</div>"
-        "<div style='display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;justify-content:center'>"
-        "<button type='button' onclick='testTelegramBot()' style='background:#17a2b8;color:white;padding:12px 20px;border:none;border-radius:6px;font-weight:bold;min-width:150px;cursor:pointer'>🧪 Test Bot</button>"
-        "</div>"
-        "<div id='telegram_test_result' style='margin-top:15px;padding:10px;border-radius:6px;display:none'></div>"
-        "</div>"
-        "<div style='margin-top:25px;padding:20px;background:#f8f9fa;border-radius:8px;text-align:center'>"
-        "<button type='submit' style='background:#28a745;color:white;padding:12px 30px;border:none;border-radius:6px;font-weight:bold;font-size:16px;cursor:pointer'>Save Telegram Configuration</button>"
-        "<div id='telegram_save_result' style='margin-top:15px;padding:10px;border-radius:6px;display:none'></div>"
-        "</div>"
-        "</form>"
-        "</div>",
-        g_system_config.telegram_config.enabled ? "checked" : "",
-        g_system_config.telegram_config.enabled ? "block" : "none",
-        g_system_config.telegram_config.bot_token,
-        g_system_config.telegram_config.chat_id,
-        g_system_config.telegram_config.poll_interval,
-        g_system_config.telegram_config.alerts_enabled ? "checked" : "",
-        g_system_config.telegram_config.startup_notification ? "checked" : "");
-    httpd_resp_sendstr_chunk(req, chunk);
+    // Telegram Bot Configuration Section - REMOVED (feature disabled)
 
     // Configuration Trigger Section
     snprintf(chunk, sizeof(chunk),
@@ -3633,60 +3559,7 @@ static esp_err_t config_page_handler(httpd_req_t *req)
         "document.getElementById('rtc_options').style.display=enabled?'block':'none';"
         "document.getElementById('rtc_hw_options').style.display=enabled?'block':'none';"
         "}"
-        "function toggleTelegramOptions(){"
-        "const enabled=document.getElementById('telegram_enabled').checked;"
-        "document.getElementById('telegram_options').style.display=enabled?'block':'none';"
-        "}"
-        "function saveTelegramConfig(){"
-        "const formData=new FormData(document.getElementById('telegram_config_form'));"
-        "const result=document.getElementById('telegram_save_result');"
-        "result.innerHTML='Saving...';"
-        "result.style.display='block';"
-        "result.style.backgroundColor='#fff3cd';"
-        "result.style.color='#856404';"
-        "fetch('/save_telegram_config',{method:'POST',body:formData})"
-        ".then(r=>r.json())"
-        ".then(data=>{"
-        "result.innerHTML=data.message;"
-        "result.style.backgroundColor='#d4edda';"
-        "result.style.color='#155724';"
-        "setTimeout(()=>{result.style.display='none';},3000);"
-        "}).catch(err=>{"
-        "result.innerHTML='Error: '+err.message;"
-        "result.style.backgroundColor='#f8d7da';"
-        "result.style.color='#721c24';"
-        "});"
-        "return false;"
-        "}"
-        "function testTelegramBot(){"
-        "const result=document.getElementById('telegram_test_result');"
-        "const botToken=document.getElementById('telegram_bot_token').value;"
-        "const chatId=document.getElementById('telegram_chat_id').value;"
-        "const params=new URLSearchParams();"
-        "params.append('bot_token',botToken);"
-        "params.append('chat_id',chatId);"
-        "result.innerHTML='🧪 Testing Telegram bot...';"
-        "result.style.display='block';"
-        "result.style.backgroundColor='#fff3cd';"
-        "result.style.color='#856404';"
-        "fetch('/api/telegram_test',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:params.toString()})"
-        ".then(r=>r.json())"
-        ".then(data=>{"
-        "if(data.status==='success'){"
-        "result.innerHTML='✅ '+data.message;"
-        "result.style.backgroundColor='#d4edda';"
-        "result.style.color='#155724';"
-        "}else{"
-        "result.innerHTML='❌ '+data.message;"
-        "result.style.backgroundColor='#f8d7da';"
-        "result.style.color='#721c24';"
-        "}"
-        "}).catch(err=>{"
-        "result.innerHTML='❌ Error: '+err.message;"
-        "result.style.backgroundColor='#f8d7da';"
-        "result.style.color='#721c24';"
-        "});"
-        "}"
+        // Telegram bot JavaScript functions removed (feature disabled)
         "let simTestPollInterval=null;"
         "function testSIMConnection(){"
         "const result=document.getElementById('sim_test_result');"
@@ -9389,7 +9262,7 @@ static esp_err_t api_modbus_poll_handler(httpd_req_t *req) {
     uint16_t start_reg = atoi(reg_str);
     uint16_t quantity = atoi(qty_str);
 
-    if (slave_id < 1 || slave_id > 247 || start_reg > 65535 || quantity < 1 || quantity > 20) {
+    if (slave_id < 1 || slave_id > 247 || quantity < 1 || quantity > 20) {
         httpd_resp_sendstr(req, "{\"status\":\"error\",\"message\":\"Parameter out of range\"}");
         return ESP_OK;
     }

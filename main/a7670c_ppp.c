@@ -421,7 +421,18 @@ esp_err_t a7670c_ppp_init(const ppp_config_t* config) {
     ESP_ERROR_CHECK(uart_param_config(modem_config.uart_num, &uart_config));
     ESP_ERROR_CHECK(uart_set_pin(modem_config.uart_num, modem_config.tx_pin,
                                  modem_config.rx_pin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
-    ESP_ERROR_CHECK(uart_driver_install(modem_config.uart_num, 2048, 2048, 0, NULL, 0));
+    
+    // Check if UART driver is already installed to avoid crash
+    esp_err_t uart_ret = uart_driver_install(modem_config.uart_num, 2048, 2048, 0, NULL, 0);
+    if (uart_ret == ESP_ERR_INVALID_STATE || uart_ret == ESP_FAIL) {
+        ESP_LOGW(TAG, "UART%d driver already installed or failed, continuing...", modem_config.uart_num);
+        // Driver already exists, this is OK
+    } else if (uart_ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to install UART%d driver: %s", modem_config.uart_num, esp_err_to_name(uart_ret));
+        return uart_ret;
+    } else {
+        ESP_LOGI(TAG, "UART%d driver installed successfully", modem_config.uart_num);
+    }
 
     // Configure power pin
     gpio_config_t pwr_io_conf = {
@@ -525,7 +536,6 @@ esp_err_t a7670c_ppp_connect(void) {
     ESP_ERROR_CHECK(esp_netif_ppp_set_auth(ppp_netif, NETIF_PPP_AUTHTYPE_PAP, user, pass));
 
     // Create PPP over serial using UART
-    void *uart_handle = (void *)(intptr_t)modem_config.uart_num;
     esp_netif_driver_ifconfig_t driver_cfg = {
         .handle = ppp_netif,
         .transmit = ppp_output_callback,
