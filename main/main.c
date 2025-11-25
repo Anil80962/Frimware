@@ -1992,6 +1992,23 @@ void app_main(void) {
     }
     ESP_ERROR_CHECK(ret);
 
+    // ⚠️ CRITICAL: Initialize SD card CS pin IMMEDIATELY to prevent SPI bus conflict during boot
+    // This MUST happen before any other SPI initialization to avoid "invalid header: 0xffffffff" boot errors
+    ESP_LOGI(TAG, "╔══════════════════════════════════════════════════════════╗");
+    ESP_LOGI(TAG, "║      🔧 SD CARD CS PIN EARLY INITIALIZATION 🔧           ║");
+    ESP_LOGI(TAG, "╚══════════════════════════════════════════════════════════╝");
+    #define SD_CARD_CS_PIN GPIO_NUM_5
+    gpio_config_t io_conf = {
+        .pin_bit_mask = (1ULL << SD_CARD_CS_PIN),
+        .mode = GPIO_MODE_OUTPUT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE
+    };
+    gpio_config(&io_conf);
+    gpio_set_level(SD_CARD_CS_PIN, 1);  // CS HIGH = SD card deselected
+    ESP_LOGI(TAG, "[SD] CS pin (GPIO %d) initialized HIGH to prevent SPI bus conflict", SD_CARD_CS_PIN);
+
     // Initialize web configuration system
     ESP_LOGI(TAG, "╔══════════════════════════════════════════════════════════╗");
     ESP_LOGI(TAG, "║           🌐 WEB CONFIGURATION SYSTEM 🌐                 ║");

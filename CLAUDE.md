@@ -126,6 +126,26 @@ main/
 3. Look for buffer overflows in string operations
 4. Check GPIO configurations for conflicts
 
+### ESP32 Boot Loop - "invalid header: 0xffffffff":
+**Symptom:** ESP32 continuously reboots showing `invalid header: 0xffffffff` and `RTCWDT_RTC_RESET`
+**Root Cause:** SD card and ESP32 flash share the same SPI bus. During boot, if SD card CS pin isn't held HIGH, the SD card interferes with flash reading, causing bootloader failure.
+
+**Fixes Applied:**
+1. **Software:** Early CS pin initialization in `main.c` (line 1995-2010) - CS pin set HIGH immediately after NVS init
+2. **Hardware (RECOMMENDED):** Add 10kΩ pull-up resistor between GPIO 5 (CS) and 3.3V
+
+**Workaround During Development:**
+- Remove SD card module during flashing
+- Reconnect SD card after successful flash
+- Press EN button gently (not repeatedly) to avoid triggering the issue
+
+**Why it happens:**
+- ESP32 bootloader reads firmware from flash via SPI
+- SD card on same SPI bus can cause bus contention if not properly tri-stated
+- CS pin floating or LOW during boot allows SD card to respond to flash commands
+- Bootloader reads `0xffffffff` instead of valid firmware headers
+- System enters watchdog reset loop
+
 ### Modbus Communication Issues:
 1. Verify baud rate (9600 default)
 2. Check GPIO pins: RX=16, TX=17, RTS=18
